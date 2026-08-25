@@ -18,16 +18,40 @@ const datasets = [
 		schemaPath: `public/data/${section}/${section}.schema.json`,
 		collectionKey: "devices",
 	})),
-	{ section: "apple-pencil", dataPath: "public/data/other/apple-pencil/apple-pencil.json", schemaPath: "public/data/other/apple-pencil/apple-pencil.schema.json", collectionKey: "accessories" },
-	{ section: "magic-keyboard", dataPath: "public/data/other/magic-keyboard/magic-keyboard.json", schemaPath: "public/data/other/magic-keyboard/magic-keyboard.schema.json", collectionKey: "accessories" },
-	{ section: "airtag", dataPath: "public/data/other/airtag/airtag.json", schemaPath: "public/data/other/airtag/airtag.schema.json", collectionKey: "products" },
-	{ section: "apple-display", dataPath: "public/data/other/apple-display/apple-display.json", schemaPath: "public/data/other/apple-display/apple-display.schema.json", collectionKey: "products" },
+	{
+		section: "apple-pencil",
+		dataPath: "public/data/other/apple-pencil/apple-pencil.json",
+		schemaPath: "public/data/other/apple-pencil/apple-pencil.schema.json",
+		collectionKey: "accessories",
+	},
+	{
+		section: "magic-keyboard",
+		dataPath: "public/data/other/magic-keyboard/magic-keyboard.json",
+		schemaPath: "public/data/other/magic-keyboard/magic-keyboard.schema.json",
+		collectionKey: "accessories",
+	},
+	{
+		section: "airtag",
+		dataPath: "public/data/other/airtag/airtag.json",
+		schemaPath: "public/data/other/airtag/airtag.schema.json",
+		collectionKey: "products",
+	},
+	{
+		section: "apple-display",
+		dataPath: "public/data/other/apple-display/apple-display.json",
+		schemaPath: "public/data/other/apple-display/apple-display.schema.json",
+		collectionKey: "products",
+	},
 ];
 
 const resolveLocalPath = (value) =>
 	value.startsWith("/data/") ? `public${value}` : value;
 
-const ajv = new Ajv2020({ allErrors: true, strict: true, allowUnionTypes: true });
+const ajv = new Ajv2020({
+	allErrors: true,
+	strict: true,
+	allowUnionTypes: true,
+});
 ajv.addFormat("uri", (value) => {
 	try {
 		new URL(value);
@@ -63,9 +87,17 @@ for (const dataset of datasets) {
 	for (const ref of refs) {
 		const resolved = resolveLocalPath(ref.localPath);
 		if (!existsSync(resolved)) {
-			report.invalidImageReferences.push({ section: dataset.section, path: ref.localPath, reason: "missing" });
+			report.invalidImageReferences.push({
+				section: dataset.section,
+				path: ref.localPath,
+				reason: "missing",
+			});
 		} else if (statSync(resolved).size === 0) {
-			report.invalidImageReferences.push({ section: dataset.section, path: ref.localPath, reason: "empty" });
+			report.invalidImageReferences.push({
+				section: dataset.section,
+				path: ref.localPath,
+				reason: "empty",
+			});
 		}
 	}
 	const records = data[dataset.collectionKey].length;
@@ -80,10 +112,25 @@ for (const dataset of datasets) {
 		errors: valid ? [] : validate.errors,
 	});
 	if (dataset.collectionKey === "devices") report.totalDevices += records;
-	if (dataset.collectionKey === "accessories") report.totalAccessories += records;
+	if (dataset.collectionKey === "accessories")
+		report.totalAccessories += records;
 	if (dataset.collectionKey === "products") report.totalProducts += records;
 	report.imageReferences += refs.length;
 }
 
-writeFileSync(".scratch/merge-audits/final-validation-report.json", `${JSON.stringify(report, null, "\t")}\n`);
-console.log(JSON.stringify({ ...report, allValid: report.datasets.every((dataset) => dataset.valid) && report.invalidImageReferences.length === 0 }, null, 2));
+writeFileSync(
+	".scratch/merge-audits/final-validation-report.json",
+	`${JSON.stringify(report, null, "\t")}\n`,
+);
+console.log(
+	JSON.stringify(
+		{
+			...report,
+			allValid:
+				report.datasets.every((dataset) => dataset.valid) &&
+				report.invalidImageReferences.length === 0,
+		},
+		null,
+		2,
+	),
+);
